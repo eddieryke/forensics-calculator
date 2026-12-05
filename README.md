@@ -36,7 +36,9 @@ For 2026–27, the 9/10 sections are Sales Speaking and Dramatic Interpretation.
 
 ## Rough chance
 
-Every experience line is optional. If you enter at least two people in the field, Buddy starts from 1 divided by that number, then moves the percent for your wins, finals, and top-3 finishes compared with what you know about the room. A win stays between 3% and 70%. A top-3 finish stays at or above the win chance and no higher than 85%. It is a sketch of what you typed, not a prediction.
+Every experience line is optional. You can type totals, or use Add a competition and record one meet at a time: name, date, event, field size, a 1–2–3–4 rank for each preliminary round, and whether you made finals (1st is a win). The summary above the log is counted from those entries. A win in a larger field counts for more than a win in a smaller one, and average preliminary rank moves the guess too.
+
+If you enter at least two people in the upcoming field, Buddy starts from 1 divided by that number, then moves the percent for your record compared with what you know about the room. A win stays between 3% and 70%. A top-3 finish stays at or above the win chance and no higher than 85%. It is a sketch of what you typed, not a prediction.
 
 ## Optional language model
 

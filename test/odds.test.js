@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateOdds } from "../odds.js";
+import { estimateOdds, summarizeLog } from "../odds.js";
 
 test("baseline is one divided by the field", () => {
   const odds = estimateOdds({ field: 6 });
@@ -79,4 +79,32 @@ test("blank optional answers do not invent a record", () => {
 test("wins cannot outnumber competitions", () => {
   const odds = estimateOdds({ field: 6, comps: 4, wins: 9 });
   assert.match(odds.reasons.join(" "), /more wins than competitions/);
+});
+
+test("a win in a larger field counts for more than a win in a small one", () => {
+  const big = estimateOdds({ field: 8, log: [{ field: 20, madeFinals: true, finalPlace: 1, rounds: [1] }] });
+  const small = estimateOdds({ field: 8, log: [{ field: 4, madeFinals: true, finalPlace: 1, rounds: [1] }] });
+  assert.ok(big.win > small.win);
+  assert.match(big.reasons.join(" "), /field of 20/);
+});
+
+test("better preliminary ranks raise the chance", () => {
+  const high = estimateOdds({ field: 8, log: [{ field: 8, rounds: [1, 1], madeFinals: false }] });
+  const low = estimateOdds({ field: 8, log: [{ field: 8, rounds: [4, 4], madeFinals: false }] });
+  assert.ok(high.win > low.win);
+  assert.match(high.reasons.join(" "), /Preliminary ranks/);
+});
+
+test("the log summary counts wins, finals, top 3, ranks, and field size", () => {
+  const summary = summarizeLog([
+    { field: 18, rounds: [2, 1], madeFinals: true, finalPlace: 1 },
+    { field: 6, rounds: [3, 4], madeFinals: false },
+    { field: 12, rounds: [1, 2, 1], madeFinals: true, finalPlace: 2 },
+  ]);
+  assert.equal(summary.comps, 3);
+  assert.equal(summary.wins, 1);
+  assert.equal(summary.finals, 2);
+  assert.equal(summary.top3, 2);
+  assert.ok(summary.avgRank > 1 && summary.avgRank < 3);
+  assert.equal(Math.round(summary.avgField), 12);
 });

@@ -1,4 +1,4 @@
-import { estimateOdds } from "./odds.js";
+import { estimateOdds, summarizeLog } from "./odds.js";
 import { GROUPS, publicCategories } from "./lib/categories.js";
 import { buildAdvice } from "./lib/coach.js";
 import { publicGrades } from "./lib/grades.js";
@@ -21,10 +21,32 @@ const hint = document.querySelector("#form-hint");
 const empty = document.querySelector("#empty");
 const log = document.querySelector("#log");
 const oddsLive = document.querySelector("#odds-live");
+const logSummary = document.querySelector("#log-summary");
+const compList = document.querySelector("#comp-list");
+const compEditor = document.querySelector("#comp-editor");
+const editorTitle = document.querySelector("#editor-title");
+const compName = document.querySelector("#comp-name");
+const compDate = document.querySelector("#comp-date");
+const compEvent = document.querySelector("#comp-event");
+const compField = document.querySelector("#comp-field");
+const roundRows = document.querySelector("#round-rows");
+const compFinals = document.querySelector("#comp-finals");
+const placeLabel = document.querySelector("#place-label");
+const compPlace = document.querySelector("#comp-place");
+const compError = document.querySelector("#comp-error");
+const totalsNote = document.querySelector("#totals-note");
 const recordFields = ["comps", "wins", "finals", "top3", "field", "others", "decorated", "practice", "coach"];
 const recordInputs = Object.fromEntries(recordFields.map((id) => [id, document.querySelector(`#${id}`)]));
 
-const state = { categories: [], grades: [], byId: new Map(), gradeById: new Map(), eventId: "" };
+const state = {
+  categories: [],
+  grades: [],
+  byId: new Map(),
+  gradeById: new Map(),
+  eventId: "",
+  log: [],
+  editingId: null,
+};
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -132,9 +154,10 @@ function readStore() {
     return {
       events: parsed.events && typeof parsed.events === "object" ? parsed.events : {},
       round: parsed.round && typeof parsed.round === "object" ? parsed.round : {},
+      log: Array.isArray(parsed.log) ? parsed.log : [],
     };
   } catch {
-    return { events: {}, round: {} };
+    return { events: {}, round: {}, log: [] };
   }
 }
 
@@ -147,7 +170,9 @@ function writeStore(data) {
 }
 
 function readRecord() {
-  return Object.fromEntries(recordFields.map((id) => [id, recordInputs[id].value]));
+  const record = Object.fromEntries(recordFields.map((id) => [id, recordInputs[id].value]));
+  record.log = state.log.filter((entry) => !state.eventId || entry.eventId === state.eventId);
+  return record;
 }
 
 function eventSlice(record) {
@@ -187,6 +212,7 @@ function loadRecord(eventId) {
   }
   applySlice(data.round);
   state.eventId = eventId || "";
+  refreshLog();
   showOdds();
 }
 
@@ -201,6 +227,196 @@ function fillOdds(node, odds) {
   node.append(el("p", null, `An even chance to win a field of ${odds.field} is ${odds.baselinePct}% (1 ÷ ${odds.field}). A top-3 finish starts at ${odds.baselineFinalsPct}%, then moves with the same record. ${odds.reasons.join(" ")}`));
   node.append(el("p", null, odds.tip));
   node.append(el("p", "odds-note", "Based only on the lines you filled in."));
+}
+
+function placeWord(number) {
+  const value = Number(number);
+  if (value === 1) return "1st";
+  if (value === 2) return "2nd";
+  if (value === 3) return "3rd";
+  return `${value}th`;
+}
+
+function entriesForEvent(eventId = state.eventId) {
+  if (!eventId) return state.log.slice();
+  return state.log.filter((entry) => entry.eventId === eventId);
+}
+
+function fillEventOptions() {
+  const current = compEvent.value;
+  compEvent.replaceChildren();
+  const blank = el("option", null, "Choose an event");
+  blank.value = "";
+  compEvent.append(blank);
+  for (const category of state.categories) {
+    const option = el("option", null, category.name);
+    option.value = category.id;
+    compEvent.append(option);
+  }
+  if (current) compEvent.value = current;
+}
+
+function roundRow(rank = "") {
+  const row = el("div", "round-row");
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", "Round rank");
+  const empty = el("option", null, "Rank");
+  empty.value = "";
+  select.append(empty);
+  for (const value of [1, 2, 3, 4]) {
+    const option = el("option", null, placeWord(value));
+    option.value = String(value);
+    select.append(option);
+  }
+  if (rank) select.value = String(rank);
+  const remove = el("button", "ghost tiny", "Remove");
+  remove.type = "button";
+  remove.addEventListener("click", () => row.remove());
+  row.append(select, remove);
+  return row;
+}
+
+function readRounds() {
+  return [...roundRows.querySelectorAll("select")].map((select) => select.value).filter(Boolean);
+}
+
+function openEditor(entry) {
+  state.editingId = entry?.id || null;
+  editorTitle.textContent = entry ? "Edit competition" : "Add a competition";
+  compName.value = entry?.name || "";
+  compDate.value = entry?.date || "";
+  compEvent.value = entry?.eventId || state.eventId || "";
+  compField.value = entry?.field ? String(entry.field) : "";
+  roundRows.replaceChildren();
+  const rounds = entry?.rounds?.length ? entry.rounds : [""];
+  for (const rank of rounds) roundRows.append(roundRow(rank));
+  compFinals.checked = Boolean(entry?.madeFinals);
+  compPlace.value = entry?.finalPlace ? String(entry.finalPlace) : "";
+  placeLabel.hidden = !compFinals.checked;
+  compError.textContent = "";
+  compEditor.hidden = false;
+  compEditor.scrollIntoView({ block: "nearest" });
+}
+
+function closeEditor() {
+  state.editingId = null;
+  compEditor.hidden = true;
+  compError.textContent = "";
+}
+
+function persistLog() {
+  const data = readStore();
+  data.log = state.log;
+  writeStore(data);
+  refreshLog();
+  showOdds();
+}
+
+function refreshLog() {
+  const scoped = state.eventId ? entriesForEvent() : state.log.slice();
+  const summary = summarizeLog(scoped);
+  const locked = Boolean(state.eventId) && scoped.length > 0;
+  for (const id of ["comps", "wins", "finals", "top3"]) {
+    recordInputs[id].disabled = locked;
+  }
+  totalsNote.hidden = !locked;
+  totalsNote.textContent = locked ? "These totals come from the log for this event." : "";
+  if (locked) {
+    recordInputs.comps.value = String(summary.comps);
+    recordInputs.wins.value = String(summary.wins);
+    recordInputs.finals.value = String(summary.finals);
+    recordInputs.top3.value = String(summary.top3);
+  }
+
+  logSummary.replaceChildren();
+  if (!summary.comps) {
+    logSummary.append(el("span", null, state.eventId ? "No competitions logged for this event" : "No competitions logged yet"));
+  } else {
+    const stats = [
+      `${summary.comps} entered`,
+      `${summary.wins} ${summary.wins === 1 ? "win" : "wins"}`,
+      `${summary.finals} finals`,
+      `${summary.top3} top 3`,
+      `prelims ${summary.avgRank == null ? "—" : summary.avgRank.toFixed(1)}`,
+      `fields ${summary.avgField == null ? "—" : summary.avgField.toFixed(0)}`,
+    ];
+    for (const stat of stats) logSummary.append(el("span", null, stat));
+  }
+
+  compList.replaceChildren();
+  if (!scoped.length) return;
+  const ordered = scoped.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  for (const entry of ordered) {
+    const card = el("article", "comp-card");
+    const eventName = state.byId.get(entry.eventId)?.name || "Event";
+    const title = entry.name?.trim() || eventName;
+    card.append(el("h3", null, title));
+    const bits = [eventName];
+    if (entry.date) bits.push(entry.date);
+    if (entry.field) bits.push(`${entry.field} competitors`);
+    card.append(el("p", null, bits.join(" · ")));
+    const rounds = (entry.rounds || []).map((rank, index) => `Round ${index + 1}: ${placeWord(rank)}`);
+    if (rounds.length) card.append(el("p", null, rounds.join(", ")));
+    const finalLine = entry.madeFinals
+      ? `Finals: ${entry.finalPlace ? placeWord(entry.finalPlace) : "place not set"}${Number(entry.finalPlace) === 1 ? " · won" : ""}`
+      : "Did not make finals";
+    card.append(el("p", null, finalLine));
+    const actions = el("div", "comp-actions");
+    const edit = el("button", "ghost tiny", "Edit");
+    edit.type = "button";
+    edit.addEventListener("click", () => openEditor(entry));
+    const remove = el("button", "ghost tiny", "Delete");
+    remove.type = "button";
+    remove.addEventListener("click", () => {
+      state.log = state.log.filter((item) => item.id !== entry.id);
+      if (state.editingId === entry.id) closeEditor();
+      persistLog();
+    });
+    actions.append(edit, remove);
+    card.append(actions);
+    compList.append(card);
+  }
+}
+
+function saveCompetition() {
+  const eventId = compEvent.value;
+  const field = Number(compField.value);
+  const rounds = readRounds().map(Number);
+  if (!eventId) {
+    compError.textContent = "Choose the event for this competition.";
+    return;
+  }
+  if (!Number.isFinite(field) || field < 2) {
+    compError.textContent = "Add how many people were in the event. At least 2.";
+    return;
+  }
+  if (compFinals.checked && !compPlace.value) {
+    compError.textContent = "Add the final place, or turn off Made finals.";
+    return;
+  }
+  const entry = {
+    id: state.editingId || (crypto.randomUUID ? crypto.randomUUID() : `c${Date.now()}`),
+    name: compName.value.trim().slice(0, 80),
+    date: compDate.value,
+    eventId,
+    field: Math.min(200, Math.round(field)),
+    rounds,
+    madeFinals: compFinals.checked,
+    finalPlace: compFinals.checked ? Math.round(Number(compPlace.value)) : null,
+  };
+  if (state.editingId) {
+    state.log = state.log.map((item) => (item.id === entry.id ? entry : item));
+  } else {
+    state.log.push(entry);
+  }
+  closeEditor();
+  if (!state.eventId) {
+    categorySelect.value = eventId;
+    state.eventId = eventId;
+    showCategory(selectedCategory());
+  }
+  persistLog();
+  saveRecord(entry.eventId);
 }
 
 function showOdds() {
@@ -302,6 +518,7 @@ function loadCategories() {
     }
     categorySelect.append(optgroup);
   }
+  fillEventOptions();
 }
 
 form.addEventListener("submit", async (event) => {
@@ -394,7 +611,16 @@ for (const input of Object.values(recordInputs)) {
   });
 }
 
+document.querySelector("#add-comp").addEventListener("click", () => openEditor(null));
+document.querySelector("#add-round").addEventListener("click", () => roundRows.append(roundRow()));
+document.querySelector("#cancel-comp").addEventListener("click", closeEditor);
+document.querySelector("#save-comp").addEventListener("click", saveCompetition);
+compFinals.addEventListener("change", () => {
+  placeLabel.hidden = !compFinals.checked;
+});
+
 try {
+  state.log = readStore().log;
   loadCategories();
   loadRecord("");
 } catch (error) {
