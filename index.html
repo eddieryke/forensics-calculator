@@ -53,6 +53,7 @@
           <fieldset class="experience">
             <legend>Your experience in this event</legend>
             <p class="quiet">Optional. Saved only in this browser, and only for you.</p>
+            <p id="totals-note" class="quiet" hidden></p>
             <div class="pair">
               <label for="comps">Competitions in this event
                 <input id="comps" name="comps" type="number" inputmode="numeric" min="0" max="500" placeholder="0">
@@ -69,13 +70,52 @@
             </div>
           </fieldset>
 
+          <fieldset class="experience" id="comp-log-box">
+            <legend>Competition log</legend>
+            <p class="quiet">Optional. Add one competition at a time. Preliminary ranks use the 1–2–3–4 ballot, and 1st in finals is a win. Saved only in this browser.</p>
+            <div id="log-summary" class="log-summary"></div>
+            <div id="odds-live" class="odds" hidden></div>
+            <div id="comp-list" class="comp-list"></div>
+            <button type="button" class="ghost add-comp" id="add-comp">Add a competition</button>
+            <div id="comp-editor" class="comp-editor" hidden>
+              <p class="editor-title" id="editor-title">Add a competition</p>
+              <label for="comp-name">Competition name <span class="optional">optional</span>
+                <input id="comp-name" type="text" maxlength="80" autocomplete="off" placeholder="Dexter">
+              </label>
+              <label for="comp-date">Date <span class="optional">optional</span>
+                <input id="comp-date" type="date">
+              </label>
+              <label for="comp-event">Event
+                <select id="comp-event"></select>
+              </label>
+              <label for="comp-field">Competitors in this event
+                <input id="comp-field" type="number" inputmode="numeric" min="2" max="200" placeholder="12">
+              </label>
+              <div class="rounds-head">
+                <span>Preliminary rounds</span>
+                <button type="button" class="ghost tiny" id="add-round">Add a round</button>
+              </div>
+              <div id="round-rows" class="round-rows"></div>
+              <label class="check" for="comp-finals">
+                <input id="comp-finals" type="checkbox"> Made finals
+              </label>
+              <label id="place-label" for="comp-place" hidden>Final place <span class="optional">1st is a win</span>
+                <input id="comp-place" type="number" inputmode="numeric" min="1" max="40" placeholder="1">
+              </label>
+              <p id="comp-error" class="form-hint" role="status"></p>
+              <div class="editor-actions">
+                <button type="button" class="primary" id="save-comp">Save competition</button>
+                <button type="button" class="ghost" id="cancel-comp">Cancel</button>
+              </div>
+            </div>
+          </fieldset>
+
           <fieldset class="experience">
             <legend>This competition</legend>
             <p class="quiet">Also optional. A chance needs the size of the field. The rest just tunes it.</p>
             <label for="field">How many people are in the event or round?
               <input id="field" name="field" type="number" inputmode="numeric" min="2" max="200" placeholder="6">
             </label>
-            <div id="odds-live" class="odds" hidden></div>
             <label for="others">How many comps have the others done, compared with you?
               <select id="others" name="others">
                 <option value="">Not sure</option>

@@ -33,6 +33,86 @@ function tipFor(input, winRate, baseline) {
   return "Treat the percent as a sketch of the room. The next rep is still yours.";
 }
 
+function cleanLog(entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries.map((entry) => {
+    const field = whole(entry?.field);
+    if (field == null || field < 2) return null;
+    const rounds = Array.isArray(entry.rounds)
+      ? entry.rounds.map(whole).filter((rank) => rank != null && rank >= 1 && rank <= 4)
+      : [];
+    const madeFinals = Boolean(entry.madeFinals);
+    let place = madeFinals ? whole(entry.finalPlace) : null;
+    if (place != null && place < 1) place = null;
+    return {
+      field: Math.min(field, 200),
+      rounds,
+      madeFinals,
+      place,
+      won: place === 1,
+      top3: place != null && place <= 3,
+    };
+  }).filter(Boolean);
+}
+
+export function summarizeLog(entries) {
+  const list = cleanLog(entries);
+  const ranks = list.flatMap((entry) => entry.rounds);
+  const people = list.reduce((sum, entry) => sum + entry.field, 0);
+  return {
+    comps: list.length,
+    wins: list.filter((entry) => entry.won).length,
+    finals: list.filter((entry) => entry.madeFinals).length,
+    top3: list.filter((entry) => entry.top3).length,
+    avgRank: ranks.length ? ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length : null,
+    avgField: list.length ? people / list.length : null,
+  };
+}
+
+function applyLoggedRecord(list, reasons) {
+  const comps = list.length;
+  const weight = Math.min(1, comps / 5);
+  const people = list.reduce((sum, entry) => sum + entry.field, 0);
+  const wins = list.filter((entry) => entry.won).length;
+  const winWeight = list.reduce((sum, entry) => sum + (entry.won ? entry.field : 0), 0);
+  const weightedWinRate = winWeight / people;
+  const expectedRate = comps / people;
+  const advantage = Math.min(0.85, Math.max(-0.45, weightedWinRate - expectedRate));
+  const pull = 1 + advantage * 0.75 * weight;
+  const wonLine = wins === 0
+    ? `No wins in ${comps} logged competitions, across ${people} competitors.`
+    : `You won ${wins} of ${comps}. Those wins count for ${winWeight} of the ${people} competitors you faced, so a field of 20 counts for more than a field of 4.`;
+  if (pull > 1.03) reasons.push(`${wonLine} That is better than an even shot in those fields, so the chance goes up.`);
+  else if (pull < 0.97) reasons.push(`${wonLine} That is thinner than an even shot in those fields, so the chance goes down.`);
+  else reasons.push(`${wonLine} That is close to an even shot in those fields, so wins barely move the number.`);
+
+  let factor = pull;
+  const finalsWeight = list.reduce((sum, entry) => sum + (entry.madeFinals ? entry.field : 0), 0) / people;
+  const finalsDelta = Math.min(0.1, Math.max(-0.1, (finalsWeight - 0.35) * 0.3)) * weight;
+  factor *= 1 + finalsDelta;
+  if (finalsDelta >= 0.02) reasons.push("Making finals, with bigger fields counting more, nudges this up.");
+  else if (finalsDelta <= -0.02) reasons.push("Finals have been rare next to the size of those fields, which nudges this down.");
+
+  const topWeight = list.reduce((sum, entry) => sum + (entry.top3 ? entry.field : 0), 0) / people;
+  const topDelta = Math.min(0.08, Math.max(-0.08, (topWeight - 0.2) * 0.25)) * weight;
+  factor *= 1 + topDelta;
+  if (topDelta >= 0.015) reasons.push("Top-3 finishes in those fields add a little more.");
+  else if (topDelta <= -0.015) reasons.push("Few top-3 finishes take a little off.");
+
+  const ranks = list.flatMap((entry) => entry.rounds);
+  if (ranks.length) {
+    const average = ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length;
+    const rankDelta = Math.min(0.12, Math.max(-0.12, (2.5 - average) * 0.08)) * weight;
+    factor *= 1 + rankDelta;
+    const shown = average.toFixed(1);
+    if (rankDelta >= 0.015) reasons.push(`Preliminary ranks average ${shown} on the 1–4 ballot. Better than the middle, so this goes up.`);
+    else if (rankDelta <= -0.015) reasons.push(`Preliminary ranks average ${shown} on the 1–4 ballot. Past the middle, so this goes down.`);
+    else reasons.push(`Preliminary ranks average ${shown}, close to the middle of a 1–4 ballot, so they barely move it.`);
+  }
+
+  return { factor, winRate: wins / comps };
+}
+
 export function estimateOdds(input) {
   const rawField = whole(input.field);
   if (rawField == null || rawField < 2) return null;
@@ -48,8 +128,13 @@ export function estimateOdds(input) {
     reasons.push("I counted the field as 200 so one huge number cannot shrink the chance to nothing.");
   }
 
-  const comps = whole(input.comps);
-  if (comps != null && comps >= 1) {
+  const logged = cleanLog(input.log);
+  if (logged.length) {
+    const loggedRecord = applyLoggedRecord(logged, reasons);
+    factor *= loggedRecord.factor;
+    winRate = loggedRecord.winRate;
+  } else if (whole(input.comps) != null && whole(input.comps) >= 1) {
+    const comps = whole(input.comps);
     const weight = Math.min(1, comps / 5);
     let wins = whole(input.wins);
     if (wins != null) {

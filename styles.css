@@ -169,7 +169,9 @@ label {
 
 select,
 textarea,
-input[type="number"] {
+input[type="number"],
+input[type="text"],
+input[type="date"] {
   width: 100%;
   font: inherit;
   font-size: 1rem;
@@ -325,6 +327,96 @@ button:disabled { opacity: 0.65; cursor: wait; }
 .odds-note {
   color: var(--sage);
   font-size: 0.88rem;
+}
+
+.experience input:disabled {
+  background: #f3eee4;
+  color: var(--ink);
+}
+
+.optional { color: var(--muted); font-weight: 400; }
+
+.log-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.log-summary span {
+  background: var(--sage-bg);
+  color: var(--sage);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.comp-list { display: grid; gap: 8px; margin-bottom: 10px; }
+
+.comp-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 10px 8px;
+  background: #fffaf3;
+}
+
+.comp-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.comp-card p { margin: 4px 0 0; font-size: 0.92rem; }
+
+.comp-actions, .editor-actions, .round-row, .rounds-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.comp-actions { margin-top: 8px; }
+
+.comp-actions button, .tiny {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.add-comp { width: 100%; }
+
+.comp-editor {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.editor-title {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.round-rows { display: grid; gap: 8px; margin: 8px 0; }
+
+.round-row select { flex: 1; margin-top: 0; }
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.check input { width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; }
+
+.editor-actions { margin-top: 8px; }
+.editor-actions .primary { flex: 1; }
+
+@media (max-width: 800px) {
+  .comp-actions button, .add-comp, .editor-actions .ghost, .editor-actions .primary {
+    width: 100%;
+  }
 }
 
 .chat { min-height: 560px; }
