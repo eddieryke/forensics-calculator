@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b3654">
+  <meta name="description" content="Forensics Calculator: Buddy coaches Michigan forensics students on MIFA individual events.">
+  <title>Forensics Calculator — MIFA forensics coach</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">FC</span>
+        <div>
+          <p class="eyebrow">Michigan forensics</p>
+          <h1>Forensics Calculator</h1>
+        </div>
+      </div>
+      <div class="header-buddy">
+        <img src="/buddy.svg" width="52" height="52" alt="">
+        <div>
+          <strong>Buddy</strong>
+          <span>Your round buddy</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="layout">
+      <section class="sheet form-card" aria-labelledby="ask-title">
+        <h2 id="ask-title">What are you working on?</h2>
+        <p class="lede">Pick your grade and your MIFA event, then paste a topic, a question, a piece, or a draft.</p>
+        <form id="coach-form">
+          <label for="grade">Grade</label>
+          <select id="grade" name="grade" required>
+            <option value="" selected>Choose a grade</option>
+          </select>
+          <p id="grade-note" class="grade-note" hidden></p>
+          <label for="category">Category</label>
+          <select id="category" name="category" required>
+            <option value="" selected>Choose an event</option>
+          </select>
+          <p id="alias" class="alias" hidden></p>
+          <div id="facts" class="facts" hidden>
+            <div class="pills" id="pills"></div>
+            <p id="blurb" class="blurb"></p>
+          </div>
+
+          <fieldset class="experience">
+            <legend>Your experience in this event</legend>
+            <p class="quiet">Optional. Saved only in this browser, and only for you.</p>
+            <div class="pair">
+              <label for="comps">Competitions in this event
+                <input id="comps" name="comps" type="number" inputmode="numeric" min="0" max="500" placeholder="0">
+              </label>
+              <label for="wins">How many you won
+                <input id="wins" name="wins" type="number" inputmode="numeric" min="0" max="500" placeholder="0">
+              </label>
+              <label for="finals">Times you made finals
+                <input id="finals" name="finals" type="number" inputmode="numeric" min="0" max="500" placeholder="0">
+              </label>
+              <label for="top3">Top-3 finishes
+                <input id="top3" name="top3" type="number" inputmode="numeric" min="0" max="500" placeholder="0">
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="experience">
+            <legend>This competition</legend>
+            <p class="quiet">Also optional. A chance needs the size of the field. The rest just tunes it.</p>
+            <label for="field">How many people are in the event or round?
+              <input id="field" name="field" type="number" inputmode="numeric" min="2" max="200" placeholder="6">
+            </label>
+            <div id="odds-live" class="odds" hidden></div>
+            <label for="others">How many comps have the others done, compared with you?
+              <select id="others" name="others">
+                <option value="">Not sure</option>
+                <option value="fewer">Fewer than me</option>
+                <option value="same">About the same</option>
+                <option value="more">More than me</option>
+              </select>
+            </label>
+            <label for="decorated">Any past finalists or state qualifiers in the field?
+              <select id="decorated" name="decorated">
+                <option value="">Not sure</option>
+                <option value="none">None that I know of</option>
+                <option value="some">One or two</option>
+                <option value="several">Several</option>
+              </select>
+            </label>
+            <label for="practice">How long have you been practicing this piece?
+              <select id="practice" name="practice">
+                <option value="">Skip</option>
+                <option value="new">Just started</option>
+                <option value="weeks">A few weeks</option>
+                <option value="month">A month or more</option>
+                <option value="season">All season</option>
+              </select>
+            </label>
+            <label for="coach">Have you performed it for a coach?
+              <select id="coach" name="coach">
+                <option value="">Skip</option>
+                <option value="no">Not yet</option>
+                <option value="once">Once</option>
+                <option value="few">A few times</option>
+              </select>
+            </label>
+          </fieldset>
+
+          <div class="prompt-label-row">
+            <label for="prompt">Your prompt</label>
+            <span id="word-count" class="word-count">0 words</span>
+          </div>
+          <textarea id="prompt" name="prompt" required maxlength="12000" placeholder="Choose an event, then paste the words you have so far."></textarea>
+          <p id="form-hint" class="form-hint" role="status"></p>
+          <div class="actions">
+            <button class="primary" id="ask" type="submit">Ask Buddy</button>
+            <button class="ghost" id="sample" type="button">Try a sample</button>
+            <button class="ghost" id="clear" type="button">Clear</button>
+          </div>
+        </form>
+        <p class="help">Fourteen current individual events, from the MIFA site. Older names still float around: Dramatic Duo is Duo Interpretation, Poetry Reading is Poetry, Prose Reading is Prose, and Sales is Sales Speaking. Dramatic Interpretation, Duo Commentary, and Program Oral Interpretation are on the list too.</p>
+      </section>
+
+      <section class="sheet chat" id="chat" aria-live="polite" aria-labelledby="chat-title">
+        <div class="chat-head">
+          <img src="/buddy.svg" width="40" height="40" alt="">
+          <h2 id="chat-title">Buddy’s notes</h2>
+        </div>
+        <div id="empty" class="empty">
+          <p>I’m Buddy. Tell me the event and paste what you have. I’ll talk through the clock, how to shape the piece, what judges write down, and three things to do next. If you add the round, I’ll also sketch a rough chance of winning.</p>
+          <p class="ballot-legend"><span>1</span><span>2</span><span>3</span><span>4</span> Judges rank 1, 2, 3, and then 4s, plus a percentage nobody else in the room shares.</p>
+        </div>
+        <div id="log"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Practice notes from published MIFA rules, checked December 2026. Grades 6–8 use 3:00–6:00, 9th grade uses 3:00–7:00, and grades 10–12 keep each event’s high school window. For 2026–27 the 9/10 sections are Sales Speaking and Dramatic Interpretation. Invitationals can change procedures. Your coach and <a href="https://www.themifa.org/individual-events.html">themifa.org</a> win if something here disagrees. No account. Your record stays in this browser. The server stores nothing.</p>
+  </footer>
+  <noscript><p class="noscript">Forensics Calculator needs JavaScript in the browser. Your prompt is sent only to this same site, and only when you ask Buddy.</p></noscript>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
